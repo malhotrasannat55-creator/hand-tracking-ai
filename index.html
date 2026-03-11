@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Hand Tracking Gesture Detection</title>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+  <style>
+    body{
+      text-align:center;
+      font-family:Arial;
+      background:#111;
+      color:white;
+    }
+    video,canvas{
+      border-radius:10px;
+      margin-top:10px;
+    }
+    #gesture{
+      font-size:30px;
+      margin-top:20px;
+      font-weight:bold;
+      color:#00ffcc;
+    }
+  </style>
+</head>
+<body>
+<h1>Hand Tracking Gesture Detector ✋</h1>
+<video id="video" width="640" height="480" autoplay></video>
+<canvas id="canvas" width="640" height="480"></canvas>
+<div id="gesture">Gesture: None</div>
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const gestureText = document.getElementById("gesture");
+navigator.mediaDevices.getUserMedia({video:true})
+.then(stream => {
+  video.srcObject = stream;
+});
+const hands = new Hands({
+  locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+});
+hands.setOptions({
+  maxNumHands:1,
+  modelComplexity:1,
+  minDetectionConfidence:0.7,
+  minTrackingConfidence:0.7
+});
+hands.onResults(results => {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(results.multiHandLandmarks){
+    for(const landmarks of results.multiHandLandmarks){
+      drawConnectors(ctx, landmarks, HAND_CONNECTIONS,
+        {color:'#00FF00', lineWidth:3});
+      drawLandmarks(ctx, landmarks,
+        {color:'#FF0000', lineWidth:1});
+      detectGesture(landmarks);
+    }
+  }
+});
+function detectGesture(landmarks){
+  let thumb = landmarks[4].y < landmarks[3].y;
+  let index = landmarks[8].y < landmarks[6].y;
+  let middle = landmarks[12].y < landmarks[10].y;
+  if(index && middle){
+    gestureText.innerHTML = "Gesture: ✌️ Peace";
+  }
+  else if(thumb && !index){
+    gestureText.innerHTML = "Gesture: 👍 Thumbs Up";
+  }
+  else{
+    gestureText.innerHTML = "Gesture: Open Hand";
+  }
+}
+const camera = new Camera(video,{
+  onFrame: async () => {
+    await hands.send({image: video});
+  },
+  width:640,
+  height:480
+});
+camera.start();
+</script>
+</body>
+</html>
